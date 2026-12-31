@@ -76,7 +76,7 @@ function panel(title, text, stats, go) {
   $('pTitle').textContent = title; $('pText').textContent = text; $('pGo').firstElementChild.textContent = go;
   $('pStats').replaceChildren(...stats.map(([v, l]) => { const e = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = l; b.textContent = v; e.append(a, b); return e; }));
   $('save').hidden = $('pEnd').hidden = true; $('saveMsg').textContent = '';
-  $('panel').hidden = false; $('pGo').focus({ preventScroll: true });
+  $('panel').hidden = false; $('panel').focus({ preventScroll: true }); // Enter resumes or restarts from anywhere
 }
 function pause(on = mode === 'run') {
   if (on && mode === 'run') { mode = 'paused'; sound.suspend(true); panel(t('paused'), $('keys').textContent, score(Math.floor(S.s)), t('resume')); $('pEnd').hidden = kind !== 'endless' || S.s < 1; }
