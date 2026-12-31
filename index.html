@@ -40,7 +40,7 @@
   </main>
 
   <section id="panel" tabindex="-1" aria-labelledby="pTitle" hidden>
-    <button id="pMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-t="toMenu"></span></button>
+    <button class="back" id="pMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-t="toMenu"></span></button>
     <h2 id="pTitle"></h2>
     <p id="pText"></p>
     <dl id="pStats"></dl>
@@ -52,7 +52,7 @@
     <div class="go"><button class="main" id="pGo"><b></b></button><button class="main alt" id="pEnd" data-t="finish" hidden></button></div>
   </section>
   <section id="board" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden>
-    <div class="sheet"><h2 id="bTitle" data-t="board"></h2><p id="bMsg"></p><ol id="bList"></ol><button class="main alt" id="bBack" data-t="back"></button></div>
+    <div class="sheet"><button class="back" id="bBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-t="back"></span></button><h2 id="bTitle" data-t="board"></h2><p id="bMsg"></p><ol id="bList"></ol></div>
   </section>
   <noscript>JavaScript / WebGL</noscript>
   <script type="module" src="/src/main.js"></script>

@@ -61,10 +61,9 @@ a:focus-visible { outline: 2px solid var(--sodium); outline-offset: 4px; border-
 #saveMsg { min-height: 1.5em; margin: 10px 0 18px; font-size: 15px; color: #ffd9b0; } #save[hidden] + #saveMsg:empty { display: none; }
 #board { position: fixed; inset: 0; z-index: 5; display: flex; justify-content: center; background: #070d1cd9; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: fade .3s both; }
 .sheet { display: flex; flex-direction: column; width: min(560px, 100%); height: 100%; padding: var(--pad); padding-bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
-#bMsg { margin: 8px 0 18px; color: #ffd9b0; min-height: 1.5em; } #bList { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; list-style: none; margin: 0 0 22px; padding: 0; font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
+#bMsg { margin: 8px 0 18px; color: #ffd9b0; min-height: 1.5em; } #bMsg:empty { min-height: 0; margin: 0 0 14px; } #bList { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
 #bList li { display: flex; align-items: baseline; gap: 14px; padding: 11px 14px; border-bottom: 1px solid #ffffff14; } .rank { width: 2em; color: var(--dim); } .who { flex: 1; } .score { font-weight: 500; white-space: nowrap; }
 #bList .me { background: #ff9a4526; border-radius: 10px; border-color: transparent; font-weight: 500; } .me .rank { color: var(--sodium); } #bList .apart { margin-top: 14px; }
-.sheet .main { align-self: flex-start; flex: none; }
 .consent { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 8px 28px; padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid #ffffff1f; background: #0a1226e6; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 14px; line-height: 1.45; animation: fade .4s both; }
 .consent p { margin: 0; } .consent div { display: flex; gap: 6px; flex: none; } .consent button { height: 38px; padding: 0 18px; border: 1px solid #ffffff40; border-radius: 19px; font-weight: 500; transition: border-color .2s; } .consent button:hover { border-color: #fff; } body:not(.menu) .consent { display: none; }
 /* The menu makes room for the bar */
@@ -82,7 +81,7 @@ h2 { margin: 0; word-spacing: -.18em; font: 400 clamp(52px, 7vw, 92px)/1.05 "Mar
 @media (max-height: 460px) { .asking .credit { display: none; } h1 { font-size: 88px; } .lead { margin-bottom: 6px; } .credit { margin-bottom: 12px; font-size: 13px; } h2 { font-size: 46px; } #pStats { margin: 10px 0 14px; } }
 @media (prefers-reduced-motion: reduce) { h1, #bDice.roll svg { animation: none; } }
 body:has(#panel:not([hidden])) #hud { opacity: 0; } /* the panel shows the same numbers */
-/* The way back to the menu, above the title */
-#pMenu { display: flex; align-items: center; gap: 8px; margin: 0 0 6px -2px; padding: 10px 2px; font-size: 15px; color: #c6d0e2; text-shadow: var(--sh); transition: color .2s; } #pMenu:hover { color: var(--sodium); }
-#pMenu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; } #pMenu:hover svg { transform: translateX(-3px); }
-#pMenu:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; border-radius: 6px; } #panel:focus { outline: none; }
+/* The way back, above the title: to the menu, or out of the leaderboard */
+.back { display: flex; flex: none; align-self: flex-start; align-items: center; gap: 8px; margin: 0 0 6px -2px; padding: 10px 2px; font-size: 15px; color: #c6d0e2; text-shadow: var(--sh); transition: color .2s; } .back:hover { color: var(--sodium); }
+.back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; } .back:hover svg { transform: translateX(-3px); }
+.back:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; border-radius: 6px; } #panel:focus { outline: none; }
