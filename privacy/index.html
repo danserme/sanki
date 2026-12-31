@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1020">
+  <title>Privacy · Sanki</title>
+  <meta name="description" content="What Sanki stores and why: leaderboard scores, analytics and cookies.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e1830'/><path d='M5 23h18q5 0 5-6M8 16h15M10 16v7M20 16v7' fill='none' stroke='%23ff9238' stroke-width='2.6' stroke-linecap='round'/></svg>">
+</head>
+<body>
+  <header><a href="/" class="logo"><span lang="en">Sanki</span><span lang="ru">Санки</span></a><button id="lang"></button></header>
+
+  <main lang="en">
+    <h1>Privacy</h1>
+    <p class="lead">Sanki is a free game. There are no accounts and no ads, and nothing is sold. This is what it does keep.</p>
+    <p class="meta">Last updated 30 December 2026</p>
+
+    <h2>The leaderboard</h2>
+    <p>Nothing about your score is published unless you press Save score. If you do, these go on a public list: the display name the dice gave you, your distance, and the number of mandarins. The time you saved it is stored too. Names are two random words from a fixed list, so they can’t contain your real name.</p>
+    <p>Your browser also makes a random player number so that you have one row with your best run. The server keeps only a scrambled (hashed) version of it and never shows it to anyone. The list keeps the best 500 players.</p>
+
+    <h2>Analytics</h2>
+    <p>I use <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener noreferrer">Microsoft Clarity</a> to see how the game is used: clicks, taps, pointer movement, the page around the game, device and browser type, and approximate location. It records sessions. Until you press OK it runs without cookies. If you press No thanks, it is switched off. Microsoft handles this data under <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noopener noreferrer">its privacy statement</a>.</p>
+    <p>I also get a private Telegram message for each visit: rough location (city or country), device and browser, the site you came from, how long you stayed, the runs you took, and your display name if you saved a score. This is sent whatever you choose below. Your IP address is used to work out the rough location and is not stored in the message or by the game. The visit record behind the message is kept in the game’s storage on Netlify.</p>
+
+    <section class="choice"><h2>Your choice</h2><p data-status></p><div><button data-set="denied">Turn Clarity off</button><button data-set="granted">Allow Clarity with cookies</button></div></section>
+
+    <h2>Kept in your browser</h2>
+    <p>Your best distance, language, sound setting, display name, player number, and the choice above. Clearing this site’s data removes them all.</p>
+
+    <h2>Hosting</h2>
+    <p>The game runs on <a href="https://www.netlify.com/privacy/" target="_blank" rel="noopener noreferrer">Netlify</a>, which may log ordinary server requests, including IP addresses, for security and to limit abuse. Fonts are served from this site, not from Google.</p>
+
+    <h2>Questions, or want something deleted?</h2>
+    <p>Email <a href="mailto:bobrova.paulina@gmail.com">bobrova.paulina@gmail.com</a>. For a leaderboard row, include the display name and distance so I can find it.</p>
+  </main>
+
+  <main lang="ru">
+    <h1>Приватность</h1>
+    <p class="lead">«Санки» — бесплатная игра. Здесь нет аккаунтов и рекламы, и ничего не продаётся. Вот что игра всё-таки хранит.</p>
+    <p class="meta">Обновлено 30 декабря 2026</p>
+
+    <h2>Таблица рекордов</h2>
+    <p>Результат публикуется, только если нажать «Сохранить». Тогда в открытый список попадают имя, которое выпало на кубике, расстояние и число мандаринов. Ещё сохраняется время записи. Имя — это два случайных слова из готового списка, поэтому настоящего имени там быть не может.</p>
+    <p>Браузер также создаёт случайный номер игрока, чтобы у тебя была одна строка с лучшим заездом. На сервере хранится только его зашифрованный отпечаток (хеш), и он никому не показывается. В списке остаются 500 лучших игроков.</p>
+
+    <h2>Аналитика</h2>
+    <p>Я использую <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener noreferrer">Microsoft Clarity</a>, чтобы понимать, как играют: клики, касания, движение указателя, страница вокруг игры, тип устройства и браузера, примерное местоположение. Clarity записывает сессии. Пока ты не нажмёшь «Хорошо», она работает без cookies. Если нажать «Нет, спасибо», она выключается. Microsoft обрабатывает эти данные по <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noopener noreferrer">своим правилам</a>.</p>
+    <p>Ещё о каждом визите мне приходит личное сообщение в Telegram: примерное место (город или страна), устройство и браузер, с какого сайта был переход, сколько длился визит, какие были заезды, и имя, если результат сохранён. Оно приходит при любом выборе ниже. IP-адрес нужен только для примерного места: ни в сообщении, ни в игре он не сохраняется. Запись о визите хранится в хранилище игры на Netlify.</p>
+
+    <section class="choice"><h2>Твой выбор</h2><p data-status></p><div><button data-set="denied">Выключить Clarity</button><button data-set="granted">Разрешить Clarity с cookies</button></div></section>
+
+    <h2>Что лежит в браузере</h2>
+    <p>Лучший результат, язык, настройка звука, имя, номер игрока и выбор выше. Если очистить данные сайта, всё это исчезнет.</p>
+
+    <h2>Хостинг</h2>
+    <p>Игра работает на <a href="https://www.netlify.com/privacy/" target="_blank" rel="noopener noreferrer">Netlify</a>. Он может вести обычные журналы запросов, в том числе с IP-адресами, для безопасности и защиты от злоупотреблений. Шрифты загружаются с этого же сайта, а не из Google.</p>
+
+    <h2>Вопросы или нужно что-то удалить?</h2>
+    <p>Напиши на <a href="mailto:bobrova.paulina@gmail.com">bobrova.paulina@gmail.com</a>. Если речь о строке в рекордах, укажи имя и расстояние, чтобы её было легко найти.</p>
+  </main>
+  <script type="module" src="/src/privacy.js"></script>
+</body>
+</html>

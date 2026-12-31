@@ -12,9 +12,12 @@
     "@fontsource/marck-script": "^6.0.0",
     "@fontsource/montserrat": "^6.0.2",
     "@fontsource/poppins": "^6.0.0",
+    "@microsoft/clarity": "^1.0.2",
+    "@netlify/blobs": "^11.1.15",
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@netlify/vite-plugin": "^3.2.0",
     "vite": "^8.4.6"
   }
 }

@@ -123,9 +123,11 @@ export function buildSigns() {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1024;
   const g = cv.getContext('2d'); g.textBaseline = 'middle';
   const words = [
-    ['bread', 'Хлеб', 1], ['milk', 'Молоко', 1], ['cafe', 'Кафе «Космос»', 1], ['food', 'Гастроном', 1], ['cinema', 'Кинотеатр', 1],
-    ['books', 'Кнігі', 1], ['flowers', 'Цветы', 1], ['ny', 'С Новым годом!', 1],
-    ['glory', 'СЛАВА ТРУДУ', 0], ['peace', 'МИРУ — МИР', 0], ['chem', 'НЕФТЕХИМ', 0], ['press', 'СОЮЗПЕЧАТЬ', 0], ['stop', 'ул. Молодёжная', 0], ['prod', 'ПРАДУКТЫ', 0],
+    // Street signs are in Belarusian
+    ['bread', 'Хлеб', 1], ['milk', 'Малако', 1], ['cafe', 'Кавярня «Космас»', 1], ['food', 'Гастраном', 1], ['cinema', 'Кінатэатр', 1],
+    ['books', 'Кнігі', 1], ['flowers', 'Кветкі', 1], ['ny', 'З Новым годам!', 1],
+    ['glory', 'СЛАВА ПРАЦЫ', 0], ['peace', 'МІРУ — МІР', 0], ['chem', 'НАФТАХІМ', 0], ['press', 'САЮЗДРУК', 0], ['prod', 'ПРАДУКТЫ', 0],
+    ['stop0', 'вул. Маладзёжная', 0], ['stop1', 'пл. Будаўнікоў', 0], ['stop2', 'Палац культуры', 0], ['stop3', 'Паліклініка', 0], ['stop4', 'Універмаг', 0],
   ];
   let x = 0, y = 0;
   for (const [id, text, script] of words) {

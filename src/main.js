@@ -16,6 +16,9 @@ import { GRADE, Spray, makeSky, makeSnowfall } from './fx.js';
 import { buildSigns, halo, uTime } from './materials.js';
 import { buildTrees } from './models.js';
 import { lang, setLang, t } from './i18n.js';
+import { nameText } from '../shared/names.js';
+import { getConsent, initAnalytics, runEnd, runStart, scoreSaved, setConsent } from './analytics.js';
+import { beginRun, fetchBoard, getName, renderBoard, reroll, submit } from './board.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const store = { get best() { return +localStorage.getItem('sanki.best') || 0; }, set best(v) { localStorage.setItem('sanki.best', v); } };
@@ -61,13 +64,15 @@ function newRun(k, playing) {
   world.update(S.s, 0, 0, playing); rider.reset(); rider.clearTrack(); camInit = false; place(); prevPos.copy(rider.root.position);
 }
 function start(k) {
-  sound.start(); newRun(k, true); mode = 'run'; body.className = (k === 'stroll' ? 'stroll' : '') + (sound.muted ? ' muted' : ''); $('panel').hidden = true;
+  sound.start(); newRun(k, true); mode = 'run'; if (k === 'endless') beginRun();
+  { const run = S.run = { t: performance.now() }; runStart(k, () => ({ m: Math.floor(S.s), f: S.fruit, ms: performance.now() - run.t })); } body.className = (k === 'stroll' ? 'stroll' : '') + (sound.muted ? ' muted' : ''); $('panel').hidden = true;
   $('best').textContent = store.best ? `${t('best')} ${store.best} ${t('m')}` : ''; document.activeElement?.blur();
 }
-function toMenu() { sound.suspend(false); newRun('stroll', false); mode = 'menu'; body.className = 'menu' + (sound.muted ? ' muted' : ''); $('panel').hidden = true; }
+function toMenu() { runEnd('quit'); sound.suspend(false); newRun('stroll', false); mode = 'menu'; body.className = 'menu' + (sound.muted ? ' muted' : ''); $('panel').hidden = true; }
 function panel(title, text, stats, go) {
   $('pTitle').textContent = title; $('pText').textContent = text; $('pGo').firstElementChild.textContent = go;
   $('pStats').replaceChildren(...stats.map(([v, l]) => { const e = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = l; b.textContent = v; e.append(a, b); return e; }));
+  $('save').hidden = true; $('saveMsg').textContent = '';
   $('panel').hidden = false; $('pGo').focus({ preventScroll: true });
 }
 function pause(on = mode === 'run') {
@@ -77,6 +82,38 @@ function pause(on = mode === 'run') {
 function finish(why) {
   const m = Math.floor(S.s), rec = m > store.best; if (rec) store.best = m; mode = 'over'; body.classList.add('over');
   panel(t(why === 'cold' ? 'frozen' : 'crash'), rec ? t('newBest') : t('why')[why] ?? '', [[m, t('distance')], [S.fruit, t('fruit')], [S.near, t('close')]], t('again'));
+  if (m > 0) offerSave(m, S.fruit); runEnd(why);
+}
+/* ---------- name, score, leaderboard ---------- */
+const PIPS = { 1: [[12, 12]], 2: [[8, 8], [16, 16]], 3: [[8, 8], [12, 12], [16, 16]], 4: [[8, 8], [16, 8], [8, 16], [16, 16]], 5: [[8, 8], [16, 8], [12, 12], [8, 16], [16, 16]], 6: [[8, 7.5], [16, 7.5], [8, 12], [16, 12], [8, 16.5], [16, 16.5]] };
+let face = 5, rolling = 0, pending = null;
+const drawDie = (n) => { face = n; $('pips').innerHTML = PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.35"/>`).join(''); };
+const showName = (n = getName()) => { $('nick').textContent = nameText(n, lang); };
+function roll() {
+  clearInterval(rolling); let k = calm ? 1 : 8; $('bDice').classList.remove('roll'); void $('bDice').offsetWidth; $('bDice').classList.add('roll');
+  rolling = setInterval(() => { drawDie(1 + (face + (Math.random() * 5 | 0)) % 6); showName(reroll()); if (--k <= 0) clearInterval(rolling); }, 55);
+}
+function offerSave(m, fruit) { pending = { m, fruit }; $('save').hidden = false; $('bSave').disabled = $('bDice').disabled = false; showName(); }
+async function saveScore() {
+  if (!pending) return; const p = pending; pending = null; clearInterval(rolling); $('bSave').disabled = $('bDice').disabled = true; $('saveMsg').textContent = t('saving');
+  const mine = () => mode === 'over' && $('save').hidden === false && !pending; // still on the same end screen?
+  try {
+    const b = await submit(p.m, p.fruit); scoreSaved(getName(), b.me?.rank ?? 0); if (!mine()) return;
+    $('save').hidden = true; const best = b.me && b.me.m > p.m; $('saveMsg').textContent = b.me ? t(best ? 'keptBest' : 'saved').replace('{n}', b.me.rank).replace('{m}', b.me.m) : ''; openBoard(b);
+  } catch (e) {
+    if (!mine()) return; const gone = e.message === 'offline'; $('saveMsg').textContent = t(gone ? 'offline' : 'saveFail'); if (!gone) offerSave(p.m, p.fruit);
+  }
+}
+let shown = 0, opener = null;
+async function openBoard(data) {
+  const id = ++shown; opener = document.activeElement; $('board').hidden = false; $('bList').replaceChildren(); $('bMsg').textContent = t('loading'); $('bBack').focus({ preventScroll: true });
+  try { const b = data ?? await fetchBoard(); if (id !== shown) return; renderBoard($('bList'), b, lang, t('m')); $('bMsg').textContent = b.top.length ? (data ? $('saveMsg').textContent : '') : t('empty'); $('bList').querySelector('.me')?.scrollIntoView({ block: 'nearest' }); }
+  catch { if (id === shown) $('bMsg').textContent = t('offline'); }
+}
+function closeBoard() { shown++; $('board').hidden = true; (mode === 'over' ? $('pGo') : opener?.isConnected ? opener : $('bRun')).focus({ preventScroll: true }); }
+function askConsent() {
+  if (getConsent()) return; const box = document.createElement('aside'); box.className = 'consent'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Cookies');
+  const p = document.createElement('p'), btn = (k, v) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = t(k); b.onclick = () => { setConsent(v); box.remove(); }; return b; }; p.dataset.t = 'consent'; p.textContent = t('consent'); box.append(p, btn('no', 'denied'), btn('yes', 'granted')); body.append(box);
 }
 let toastT; function toast(x) { const e = $('toast'); e.textContent = x; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); }
 function announce(x) { const e = $('place'); e.textContent = x; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2300); }
@@ -85,13 +122,14 @@ function announce(x) { const e = $('place'); e.textContent = x; e.classList.add(
 const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!$('board').hidden) { if (e.code === 'Escape') closeBoard(); else if (e.code === 'Tab') { e.preventDefault(); $('bBack').focus(); } return; }
   if (KEY[e.code]) { input[KEY[e.code]] = 1; e.preventDefault(); }
   if (e.repeat) return;
   if (e.code === 'Space' && mode === 'run') { input.jump = .14; e.preventDefault(); }
   if (e.code === 'KeyC' && mode === 'run') view ^= 1;
   if (e.code === 'KeyM') mute();
   if (e.code === 'Escape' || e.code === 'KeyP') pause(mode === 'run');
-  if ((e.code === 'Enter' || e.code === 'KeyR') && !(e.target instanceof HTMLButtonElement && e.code === 'Enter')) { if (mode === 'menu') start('endless'); else if (mode === 'over') start(kind); else if (mode === 'paused') pause(false); }
+  if ((e.code === 'Enter' || e.code === 'KeyR') && !(e.target.closest?.('button, a') && e.code === 'Enter')) { if (mode === 'menu') start('endless'); else if (mode === 'over') start(kind); else if (mode === 'paused') pause(false); }
 });
 addEventListener('keyup', (e) => { if (KEY[e.code]) input[KEY[e.code]] = 0; });
 addEventListener('blur', () => { input.l = input.r = input.u = input.d = 0; pause(true); });
@@ -105,6 +143,7 @@ function mute() { body.classList.toggle('muted', sound.toggle()); }
 $('bMute').onclick = (e) => { mute(); e.currentTarget.blur(); }; $('bCam').onclick = (e) => { view ^= 1; e.currentTarget.blur(); }; $('bPause').onclick = () => pause();
 $('bRun').onclick = () => start('endless'); $('bStroll').onclick = () => start('stroll');
 $('pGo').onclick = () => (mode === 'paused' ? pause(false) : start(kind)); $('pMenu').onclick = toMenu;
+$('bBoard').onclick = () => openBoard(); $('bBack').onclick = closeBoard; $('bDice').onclick = roll; $('save').onsubmit = (e) => { e.preventDefault(); saveScore(); };
 function applyLang(l) { setLang(l); $('keys').textContent = t(coarse ? 'touch' : 'keys'); $('bLang').textContent = t('other'); }
 $('bLang').onclick = () => applyLang(lang === 'ru' ? 'en' : 'ru');
 
@@ -248,9 +287,9 @@ function frame(now) {
   if (slow > 1100 && ratio > .8) { ratio = Math.max(.8, ratio * (avg > 32 ? .68 : .82)); slow = 0; avg = 16; resize(); }
 }
 async function boot() {
-  applyLang(lang); body.classList.toggle('muted', sound.muted);
+  applyLang(lang); drawDie(5); initAnalytics(); askConsent(); body.classList.toggle('muted', sound.muted);
   await Promise.all(['68px "Marck Script"', '600 48px Montserrat'].flatMap((f) => [document.fonts.load(f, 'Санки'), document.fonts.load(f, 'Sanki')])).catch(() => {});
   buildSigns(); buildTrees(); resize(); newRun('stroll', false); last = performance.now(); requestAnimationFrame(frame);
 }
 boot();
-if (import.meta.env.DEV) window.__sanki = { S, input, get world() { return world; }, get path() { return path; }, get mode() { return mode; }, get avg() { return avg; }, get ratio() { return ratio; }, info: renderer.info, camera, composer, rider, start, simulate, draw };
+if (import.meta.env.DEV) window.__sanki = { S, input, get world() { return world; }, get path() { return path; }, get mode() { return mode; }, get avg() { return avg; }, get ratio() { return ratio; }, finish, info: renderer.info, camera, composer, rider, start, simulate, draw };

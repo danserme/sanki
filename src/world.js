@@ -190,7 +190,7 @@ export class World {
       for (let k = 0; k <= 28; k++) { const x = -10.2 + k * 20.4 / 28, y = 6.2 + 1.5 * ((x / 10.2) ** 2); B.glow.box(x, y, 0, .1, .13, .1, cols[k % 4], 0, m, 4); if (prev) B.solid.rod(prev, [x, y + .08, 0], .012, 0x101216, 0, m, 1, .012, 3); prev = [x, y + .08, 0]; }
     }
     if (r() < .5) { const s = s0 + 57, m = this.frame(s, w + 9, 0); this.plant('p0', m.clone().multiply(mat(0, 0, 0, 0, 0, 0, 11.9 / Mo.TREES.p[0].boundingBox.max.y))); B.glow.stamp(P.yolkaGlow, m); this.haloAt(m, 0, 11.9, 0, 0xff3018, 4, .7); this.haloAt(m, 0, 5, 0, 0xffa040, 9, .16); }
-    if (r() < .7) { const m = this.frame(s0 + 34, w + 5, this.face(1)); B.solid.stamp(P.busStop, m); this.sign('stop', m, 0, 2.65, 1.3, .55, 0xffffff, .9); for (let k = 0; k < 3; k++) B.solid.stamp(P.person, this.frame(s0 + 33 + k * 1.1, w + 4.8 + r() * .6, this.face(1)), COATS[r() * 6 | 0]); }
+    if (r() < .7) { const m = this.frame(s0 + 34, w + 5, this.face(1)); B.solid.stamp(P.busStop, m); this.sign(`stop${r() * 5 | 0}`, m, 0, 2.65, 1.3, .55, 0xffffff, .9); for (let k = 0; k < 3; k++) B.solid.stamp(P.person, this.frame(s0 + 33 + k * 1.1, w + 4.8 + r() * .6, this.face(1)), COATS[r() * 6 | 0]); }
     if (r() < .6) this.kiosk(B, s0 + 50, w + 5.2, 1);
     for (let k = 0; k < 4; k++) this.tree(s0 + 6 + k * 14, w + 7.4 + r(), 'b');
     this.walkers(B, 6);
@@ -297,10 +297,6 @@ export class World {
   }
   addRamp(B, s, d) {
     const m = this.frame(s, d, 0, null, 1, true), hill = new THREE.Mesh(Mo.rampGeometry(Math.round(s)), M.snow); hill.applyMatrix4(m); hill.receiveShadow = hill.castShadow = true; B.c.group.add(hill);
-    for (const e of [-1, 1]) {
-      // Fir boughs stuck in the snow mark the run-up, the way kids do it
-      for (let k = 0; k < 3; k++) this.plant('p' + k, m.clone().multiply(mat(e * (Mo.RAMP.w + .5), .08 + k * .22, 2.3 - k * 1.7, 0, k * 2, -e * .12, .085)));
-    }
     B.c.ramps.push({ s, d });
   }
   item(B, kind, s, d, h) {

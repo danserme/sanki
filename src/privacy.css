@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+html { background: #0a1020; color: #dfe6f2; font: 400 16px/1.65 Poppins, Montserrat, system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 720px; padding: clamp(20px, 5vw, 48px) clamp(20px, 5vw, 32px) 96px; }
+html:lang(en) [lang=ru], html:lang(ru) [lang=en] { display: none; }
+header { display: flex; justify-content: space-between; align-items: center; }
+.logo { font: 400 46px/1.2 "Marck Script", cursive; color: #fff1de; text-decoration: none; text-shadow: 0 0 6px #ff7a2ad9, 0 0 20px #ff5a1a80; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } #lang { padding: 10px 0; font-size: 15px; } #lang:hover, .logo:hover { color: #ff9a45; }
+h1 { margin: 56px 0 14px; font: 400 clamp(56px, 10vw, 84px)/1.05 "Marck Script", cursive; color: #fff1de; }
+h2 { margin: 44px 0 8px; font-size: 21px; font-weight: 600; letter-spacing: -.015em; color: #fff4e6; } p { margin: 0 0 14px; }
+.lead { font-size: 19px; line-height: 1.55; } .meta { color: #a9b6cc; font-size: 14px; } a { color: #ffb574; text-underline-offset: 3px; }
+.choice { margin: 40px 0; padding: 22px 24px 24px; border: 1px solid #ffffff2b; border-radius: 18px; } .choice h2 { margin-top: 0; } .choice div { display: flex; flex-wrap: wrap; gap: 10px; }
+.choice button { padding: 11px 22px; border: 1px solid #ffffff59; border-radius: 24px; font-weight: 500; font-size: 15px; } .choice button:hover { border-color: #fff; } .choice [aria-pressed=true] { background: #fff4e6; color: #1a1410; border-color: transparent; }
+:focus-visible { outline: 2px solid #ff9a45; outline-offset: 4px; border-radius: 4px; } .choice button:focus-visible { border-radius: 24px; }

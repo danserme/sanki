@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0a1020">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Санки</title>
+  <meta name="description" content="An endless sled ride through a snowy Soviet city in the evening.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e1830'/><path d='M5 23h18q5 0 5-6M8 16h15M10 16v7M20 16v7' fill='none' stroke='%23ff9238' stroke-width='2.6' stroke-linecap='round'/></svg>">
 </head>
 <body class="menu">
@@ -34,14 +35,22 @@
       <div><button class="main alt" id="bStroll" data-t="stroll" aria-describedby="s2"></button><small id="s2" data-t="strollSub"></small></div>
     </div>
     <p class="keys" id="keys"></p>
-    <button id="bLang"></button>
+    <nav id="links"><button id="bBoard" data-t="board"></button><a href="/privacy/" data-t="privacy"></a><button id="bLang"></button></nav>
   </main>
 
   <section id="panel" hidden>
     <h2 id="pTitle"></h2>
     <p id="pText"></p>
     <dl id="pStats"></dl>
+    <form id="save" hidden>
+      <div class="nick"><output id="nick" aria-live="polite"></output><button type="button" id="bDice" data-l="reroll"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><g id="pips"></g></svg></button></div>
+      <button type="submit" id="bSave" data-t="save"></button>
+    </form>
+    <p id="saveMsg" role="status"></p>
     <div class="go"><button class="main" id="pGo"><b></b></button><button class="main alt" id="pMenu"><b data-t="toMenu"></b></button></div>
+  </section>
+  <section id="board" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden>
+    <div class="sheet"><h2 id="bTitle" data-t="board"></h2><p id="bMsg"></p><ol id="bList"></ol><button class="main alt" id="bBack" data-t="back"></button></div>
   </section>
   <noscript>JavaScript / WebGL</noscript>
   <script type="module" src="/src/main.js"></script>
