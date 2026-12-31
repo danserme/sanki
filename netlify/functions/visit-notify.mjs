@@ -266,6 +266,7 @@ export default async (req, context) => {
   const sendFirst = async (state) => {
     const sent = await telegram("sendMessage", { text: render(state) });
     if (!sent.ok) {
+      console.error("visit-notify: Telegram refused the message:", sent.error_code || "", sent.description || "unknown error");
       // give the lease back so the next update tries again
       await update((s) => (s && s.sending === state.sending && !s.messageId ? { ...s, sending: 0 } : null));
       return;
