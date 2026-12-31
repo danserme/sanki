@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Санки</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e1830'/><path d='M5 23h18q5 0 5-6M8 16h15M10 16v7M20 16v7' fill='none' stroke='%23ff9238' stroke-width='2.6' stroke-linecap='round'/></svg>">
+</head>
+<body class="menu">
+  <canvas id="view" aria-label="Санки"></canvas>
+
+  <div id="hud">
+    <div class="tl"><b id="dist">0</b><span class="unit" data-t="m"></span><div id="best"></div></div>
+    <div id="warm" role="meter" aria-label="warmth"><span data-t="warmth"></span><i><b id="warmFill"></b></i></div>
+    <div class="bl"><b id="kmh">0</b><span class="unit" data-t="kmh"></span></div>
+    <div class="br"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5" fill="#ff8a1e"/><path d="M12 5c1-3 4-3.500 6-2.500C17 5 14.500 6 12 5z" fill="#58a34a"/></svg><b id="fruit">0</b></div>
+    <div id="toast"></div>
+    <div id="place"></div>
+  </div>
+
+  <nav id="tools">
+    <button id="bCam" data-l="camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button>
+    <button id="bMute" data-l="sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button id="bPause" data-l="pause"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
+  </nav>
+
+  <main id="menu">
+    <h1 data-t="title"></h1>
+    <p class="lead" data-t="lead"></p>
+    <div class="go">
+      <div><button class="main" id="bRun" data-t="run" aria-describedby="s1"></button><small id="s1" data-t="runSub"></small></div>
+      <div><button class="main alt" id="bStroll" data-t="stroll" aria-describedby="s2"></button><small id="s2" data-t="strollSub"></small></div>
+    </div>
+    <p class="keys" id="keys"></p>
+    <button id="bLang"></button>
+  </main>
+
+  <section id="panel" hidden>
+    <h2 id="pTitle"></h2>
+    <p id="pText"></p>
+    <dl id="pStats"></dl>
+    <div class="go"><button class="main" id="pGo"><b></b></button><button class="main alt" id="pMenu"><b data-t="toMenu"></b></button></div>
+  </section>
+  <noscript>JavaScript / WebGL</noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
