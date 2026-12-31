@@ -146,8 +146,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 const cv = $('view'); let tp = null;
 cv.addEventListener('pointerdown', (e) => { if (mode !== 'run') return; if (tp) { input.jump = .14; return; } tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', (e) => { if (!tp || e.pointerId !== tp.id) return; const dx = e.clientX - tp.x; tp.far = Math.max(tp.far, Math.hypot(dx, e.clientY - tp.y));
-  // gentle near the middle, full lock at about a quarter of a phone's width
-  const x = clamp(dx / Math.min(120, innerWidth * .25), -1, 1); input.touch = Math.sign(x) * Math.abs(x) ** 1.35;
+  // gentle near the middle; the hardest turn takes about a third of a phone's width and stays softer than the keyboard's
+  const x = clamp(dx / Math.min(170, innerWidth * .36), -1, 1); input.touch = Math.sign(x) * Math.abs(x) ** 1.4 * .8;
   // up tucks, down brakes. It takes a clear move to start, less to hold; the origin trails a long drag so easing back lets go at once
   tp.y = clamp(tp.y, e.clientY - 64, e.clientY + 64); const dy = tp.y - e.clientY, hold = input.lift * dy > 0;
   input.lift = Math.abs(dy) > (hold ? 22 : 38) ? Math.sign(dy) : 0; });
