@@ -65,7 +65,7 @@ const FUR = [0x7d5539, 0x744d33, 0x865c3f], SHEEP = [0xd6ccba, 0xcdc2af, 0xddd4c
 /* ---------- the person ---------- */
 const COAT = 0x3f6590, SEAM = 0x2c4a6d, WOOL = 0xb01c16, SKIN = 0xe0a884;
 export function riderParts() {
-  const r = rng(31), torso = new Batch(), head = new Batch(), legs = new Batch();
+  const r = rng(31), torso = new Batch(), head = new Batch(), limbs = {}; // limbs are separate so they can flop about in a fall
 
   // Quilted jacket: a lathe with diamond padding pushed into it
   const prof = [[.02, .0], [.25, -.015], [.292, .02], [.298, .07], [.282, .14], [.25, .2], [.236, .235], [.252, .28], [.268, .36], [.272, .44], [.256, .52], [.21, .59], [.15, .64], [.1, .67]];
@@ -84,11 +84,12 @@ export function riderParts() {
   torso.add(knitWrap(.142, .043, 1), mat(0, .672, .0, Math.PI / 2 + .1, .05, 0, 1.04, 1, 1), WOOL); torso.add(knitWrap(.128, .039, 2.4), mat(0, .728, -.004, Math.PI / 2 - .07, -.06, 0, 1.04, 1, 1), 0xc4281f);
   torso.add(knitWrap(.03, .03, .6), mat(.055, .69, .165, .3, .2, .5), WOOL);
   for (const s of [-1, 1]) {
+    const arm = limbs[s < 0 ? 'armL' : 'armR'] = new Batch(), fore = limbs[s < 0 ? 'foreL' : 'foreR'] = new Batch();
     const S = [s * .235, .535, 0], E = [s * .345, .335, -.13], W = [s * .225, .355, -.385];
-    limb(torso, S, E, .096, .08, COAT); limb(torso, E, W, .08, .064, COAT);
-    fur(torso, r, [W[0], W[1], W[2] - .005], [.074, .074, .04], 70, .036, SHEEP);
-    torso.add(ball(.07), mat(s * .205, .355, -.46, .1, s * .3, 0, .85, 1, 1.2), WOOL); limb(torso, [s * .165, .39, -.44], [s * .135, .42, -.475], .03, .025, WOOL);
-    torso.add(new THREE.TorusGeometry(.064, .008, 6, 18), mat(s * .21, .355, -.43, 0, s * .3, 0, .9, 1.05, 1), 0xe6d8c0);
+    limb(arm, S, E, .096, .08, COAT); limb(fore, E, W, .08, .064, COAT);
+    fur(fore, r, [W[0], W[1], W[2] - .005], [.074, .074, .04], 70, .036, SHEEP);
+    fore.add(ball(.07), mat(s * .205, .355, -.46, .1, s * .3, 0, .85, 1, 1.2), WOOL); limb(fore, [s * .165, .39, -.44], [s * .135, .42, -.475], .03, .025, WOOL);
+    fore.add(new THREE.TorusGeometry(.064, .008, 6, 18), mat(s * .21, .355, -.43, 0, s * .3, 0, .9, 1.05, 1), 0xe6d8c0);
   }
 
   // Head: rosy, pleased with itself
@@ -109,13 +110,14 @@ export function riderParts() {
   // Wool trousers, felt valenki in rubber galoshes
   for (const s of [-1, 1]) {
     const K = [s * .165, .265, -.43], A = [s * .17, .1, -.74];
-    limb(legs, [s * .11, .08, -.05], K, .118, .095, 0x2b3040); limb(legs, K, [s * .168, .2, -.55], .095, .085, 0x2b3040);
-    limb(legs, [s * .168, .215, -.53], A, .1, .086, 0x77716c); legs.add(new THREE.TorusGeometry(.1, .018, 8, 22), new THREE.Matrix4().compose(V(s * .168, .222, -.518), new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(0, .115, .21).normalize()), V(1, 1, 1)), 0x8b847d);
-    legs.add(ball(1, 20, 14), mat(s * .178, .165, -.835, .42, 0, 0, .083, .145, .088), 0x77716c); // foot, toes up
-    legs.add(ball(1, 20, 14), mat(s * .178, .155, -.868, .42, 0, 0, .087, .152, .068), 0x16171b);
-    legs.add(ball(1, 14, 8), mat(s * .178, .275, -.835, .42, 0, 0, .05, .02, .04), 0xe8eef7);
+    const thigh = limbs[s < 0 ? 'thighL' : 'thighR'] = new Batch(), shin = limbs[s < 0 ? 'shinL' : 'shinR'] = new Batch();
+    limb(thigh, [s * .11, .08, -.05], K, .118, .095, 0x2b3040); limb(shin, K, [s * .168, .2, -.55], .095, .085, 0x2b3040);
+    limb(shin, [s * .168, .215, -.53], A, .1, .086, 0x77716c); shin.add(new THREE.TorusGeometry(.1, .018, 8, 22), new THREE.Matrix4().compose(V(s * .168, .222, -.518), new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(0, .115, .21).normalize()), V(1, 1, 1)), 0x8b847d);
+    shin.add(ball(1, 20, 14), mat(s * .178, .165, -.835, .42, 0, 0, .083, .145, .088), 0x77716c); // foot, toes up
+    shin.add(ball(1, 20, 14), mat(s * .178, .155, -.868, .42, 0, 0, .087, .152, .068), 0x16171b);
+    shin.add(ball(1, 14, 8), mat(s * .178, .275, -.835, .42, 0, 0, .05, .02, .04), 0xe8eef7);
   }
-  return { torso, head, legs };
+  return { torso, head, limbs };
 }
 /** Avoska: a knotted string bag looped over the backrest. The net is shrink-wrapped onto whatever is inside. */
 export function avoska() {

@@ -74,12 +74,6 @@ export function makeSky() {
     vertexShader: `attribute vec3 color; attribute vec2 aS; uniform float uTime,uScale; varying vec3 vC; void main(){ vC=color*(aS.y>0.?.35+.65*step(.4,fract(uTime*aS.y+position.x)):1.); vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=aS.x*uScale/-mv.z; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vC*(pow(max(0.,1.-r),6.)*1.6),1.); }` });
   const dp = new THREE.Points(dg, dm); dp.renderOrder = -7; dp.frustumCulled = false; far.add(dp);
-  const flame = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime },
-    vertexShader: `varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec2 v; uniform float uTime; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-      void main(){ float t=uTime; vec2 p=v; p.x-=(n(vec2(p.y*6.-t*3.,t))-.5)*.2*max(0.,p.y+.05)*2.+max(0.,p.y)*.35; float y=p.y/.34; float w=.055*(1.-y)*(1.+y*2.2); float f=smoothstep(w,w*.2,abs(p.x))*step(0.,y)*step(y,1.)*(1.-y*.6);
-        float g=exp(-length(v-vec2(.03,.1))*4.6)*(.72+.28*n(vec2(t*5.,1.))); g*=smoothstep(1.,.6,length(v)); gl_FragColor=vec4(vec3(2.6,1.15,.3)*f+vec3(1.,.36,.10)*g*.62,1.); }` }));
-  flame.position.set(0, 122, 2); flame.renderOrder = -6; far.add(flame);
   g.userData = { far, dots: dm };
   return g;
 }

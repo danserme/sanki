@@ -59,7 +59,7 @@ let camInit = false, shake = 0;
 
 function newRun(k, playing) {
   kind = k; if (world) world.dispose();
-  path = new Path((Math.random() * 0xffffffff) >>> 0); world = new World(scene, path);
+  path = new Path((Math.random() * 0xffffffff) >>> 0); world = new World(scene, path, playing);
   Object.assign(S, { s: playing ? 0 : 20, d: 0, y: null, vy: 0, v: playing ? 4 : 9, head: 0, dir: 0, steer: 0, slip: 0, air: false, airT: 0, warmth: 100, fruit: 0, near: 0, streak: 0, streakT: 0, inv: 0, zone: -1, over: 0, coldSaid: false, gPrev: null });
   world.update(S.s, 0, 0, playing); rider.reset(); rider.clearTrack(); camInit = false; place(); prevPos.copy(rider.root.position);
 }
@@ -112,8 +112,11 @@ async function openBoard(data) {
 }
 function closeBoard() { shown++; $('board').hidden = true; (mode === 'over' ? $('pGo') : opener?.isConnected ? opener : $('bRun')).focus({ preventScroll: true }); }
 function askConsent() {
-  if (getConsent()) return; const box = document.createElement('aside'); box.className = 'consent'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Cookies');
-  const p = document.createElement('p'), btn = (k, v) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = t(k); b.onclick = () => { setConsent(v); box.remove(); }; return b; }; p.dataset.t = 'consent'; p.textContent = t('consent'); box.append(p, btn('no', 'denied'), btn('yes', 'granted')); body.append(box);
+  if (getConsent()) return; const box = document.createElement('aside'), row = document.createElement('div'), root = document.documentElement; box.className = 'consent'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Cookies');
+  const fit = new ResizeObserver(() => { if (box.offsetHeight) root.style.setProperty('--bar', `${box.offsetHeight}px`); });
+  const done = (v) => { fit.disconnect(); box.remove(); root.classList.remove('asking'); root.style.removeProperty('--bar'); setConsent(v); };
+  const p = document.createElement('p'), btn = (k, v) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = t(k); b.onclick = () => done(v); return b; };
+  p.dataset.t = 'consent'; p.textContent = t('consent'); row.append(btn('no', 'denied'), btn('yes', 'granted')); box.append(p, row); root.classList.add('asking'); body.append(box); fit.observe(box);
 }
 let toastT; function toast(x) { const e = $('toast'); e.textContent = x; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); }
 function announce(x) { const e = $('place'); e.textContent = x; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2300); }
@@ -196,7 +199,7 @@ function collide() {
       if (S.inv) return; h.hit = true;
       if (h.soft) { if (h.mesh) h.mesh.visible = false; S.v *= .72; S.streak = 0; sound.play('puff'); toast(t('puff')); shake = .3; puff(70, 5, .5); return; }
       if (dd > -.24 || S.v < 5) { S.v *= .6; const sg = Math.sign(S.d - h.d) || 1; S.d = h.d + sg * (h.hw + .42); S.dir = sg * .16; S.head = sg * .1; S.streak = 0; sound.play('scrape'); shake = .4; h.hit = false; h.passed = true; S.inv = .35; return; }
-      crash(h.type === 'plow' ? 'plow' : h.type);
+      crash(h.type, h);
     } else if (!h.passed && !h.soft && S.s > h.s + h.hl) {
       h.passed = true; if (S.s - h.s < h.hl + 3 && dd < .75 && S.v > 9 && !h.hit) { S.near++; S.streak = Math.min(9, S.streak + 1); S.streakT = 4; S.warmth = Math.min(100, S.warmth + 2); sound.play(live ? 'horn' : 'near'); toast(S.streak > 1 ? `${t('near')} ×${S.streak}` : t('near')); }
     }
@@ -204,12 +207,32 @@ function collide() {
   for (const c of world.chunks.values()) if (c.s0 < S.s + 12 && c.s0 > S.s - 75) for (const h of c.hazards) { test(h); if (mode !== 'run') return; }
   for (const m of world.movers) if (m.type !== 'tram') { test(m, true); if (mode !== 'run') return; }
 }
-function crash(why) { mode = 'crash'; S.why = why; S.over = 0; S.streak = 0; rider.crash(S.v, S.d > 0 ? -1 : 1); S.v = Math.min(S.v * .12, 2); sound.play('crash'); shake = 1; puff(110, 7, .6); }
+/* What a falling rider can land on or run into, in world space. */
+const boxList = [], rp = {}, fallEnv = {
+  road(p, R) { // nearest road point; R.s from the last call makes one correction enough
+    R.s ??= S.s; const q = path.at(R.s, 0, rp); R.fx = Math.sin(q.th); R.fz = -Math.cos(q.th); R.s += (p.x - q.x) * R.fx + (p.z - q.z) * R.fz;
+    path.at(R.s, 0, q); R.d = (q.z - p.z) * R.fx * -1 + (p.x - q.x) * -R.fz; R.y = q.y + surface(R.s, R.d); return R;
+  },
+  floor(p) { return this.road(p, this.tmp ??= { s: S.s }).y; },
+  boxes() {
+    boxList.length = 0; const add = (h) => {
+      if (h.soft || Math.abs(h.s - S.s) > 22) return; const y = path.at(h.s, 0, rp).y + path.ground(h.s, h.d), car = h.type === 'car';
+      boxList.push({ s: h.s, d: h.d, hl: h.hl, hw: h.hw, top: y + h.h * (car ? .62 : 1) }); if (car) boxList.push({ s: h.s, d: h.d, hl: h.hl * .5, hw: h.hw * .85, top: y + h.h });
+    };
+    for (const c of world.chunks.values()) if (Math.abs(c.s0 + 30 - S.s) < 70) c.hazards.forEach(add); world.movers.forEach(add); return boxList;
+  },
+  thump(p, v, snow, u) { if (snow) spray.emit(p.x, p.y, p.z, u.x * .35, .7 + v * .16, u.z * .35, 1.6 + v * .5, .3, Math.min(22, 5 + v * 3 | 0)); if (v > 3 && time - (S.thumpT ?? 0) > .16) { S.thumpT = time; sound.play('land'); shake = Math.max(shake, .22); } },
+};
+function crash(why, h) {
+  mode = 'crash'; S.why = why; S.over = 0; S.streak = 0; const a = pt.th + S.dir; fallEnv.tmp = null;
+  if (h.moving) h.v = 0; // the driver slams the brakes
+  rider.crash(fallEnv, { speed: S.v, side: Math.sign(S.d - h.d) || 1, fwd: new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)), top: h.h }); S.v = 0; sound.play('crash'); shake = 1; puff(60, 5, .45);
+}
 function pickups() {
   for (const c of world.chunks.values()) if (c.s0 < S.s + 5 && c.s0 > S.s - 65) for (const it of c.items) {
     if (it.taken || Math.abs(it.s - S.s) > 1.25 || Math.abs(it.d - S.d) > 1.15 || Math.abs(it.h - (S.y - path.ground(S.s, S.d)) - .5) > 1.35) continue;
     it.taken = true; it.mesh.visible = false;
-    if (it.kind === 'tea') { S.warmth = Math.min(100, S.warmth + 46); S.coldSaid = false; sound.play('tea'); toast(t('tea')); } else { S.fruit++; S.warmth = Math.min(100, S.warmth + 1.2); S.chain = time - (S.chainT ?? 0) < 1 ? S.chain + 1 : 0; S.chainT = time; sound.play('pick', S.chain); }
+    if (it.kind === 'tea') { S.warmth = Math.min(100, S.warmth + 46); S.coldSaid = false; sound.play('tea'); toast(t('tea')); } else { S.fruit++; S.warmth = Math.min(100, S.warmth + 1.2); S.chain = time - (S.chainT ?? 0) < 1 ? (S.chain ?? 0) + 1 : 0; S.chainT = time; sound.play('pick', S.chain); }
   }
 }
 function progress(dt) {
@@ -229,9 +252,9 @@ function place() {
 }
 
 /* ---------- camera ---------- */
-const tmp = new THREE.Vector3(), fw = new THREE.Vector3();
+const tmp = new THREE.Vector3(), fallCam = new THREE.Vector3(), V1 = new THREE.Vector3(), fw = new THREE.Vector3();
 function moveCamera(dt) {
-  const p = rider.root.position, menu = mode === 'menu', yaw = pt.th + S.dir * .55; fw.set(Math.sin(yaw), 0, -Math.cos(yaw));
+  let p = rider.root.position; const menu = mode === 'menu', yaw = pt.th + S.dir * .55; fw.set(Math.sin(yaw), 0, -Math.cos(yaw));
   const portrait = camera.aspect < .8, fast = clamp(S.v / 30, 0, 1);
   if (menu) { // slow orbit, always with the street ahead in frame
     const a = pt.th + .55 + Math.sin(time * .07) * .28, sh = portrait ? 0 : -1.5; tmp.set(p.x - Math.sin(a) * 5.2, p.y + 1.55, p.z + Math.cos(a) * 5.2);
@@ -239,12 +262,13 @@ function moveCamera(dt) {
   } else if (view === 1 && mode === 'run') {
     camPos.set(p.x - fw.x * .5, p.y + 1.3, p.z - fw.z * .5); tmp.set(p.x + fw.x * 12, p.y - .95, p.z + fw.z * 12); camLook.copy(tmp);
   } else {
-    const back = (portrait ? 5.6 : 4.5) + fast * .9, q = path.at(S.s + 11, S.d * .82, look); tmp.set(p.x - fw.x * back, p.y + 2.15 - fast * .15, p.z - fw.z * back);
+    const fall = rider.fall; if (fall) { p = fallCam.lerp(tmp.copy(p).lerp(fall.centre, .75), 1 - Math.exp(-7 * dt)); } else fallCam.copy(p);
+    const back = (portrait ? 5.6 : fall ? 3.9 : 4.5) + fast * .9, q = path.at(S.s + 11, S.d * .82, look); tmp.set(p.x - fw.x * back, p.y + (fall ? 2.3 : 2.15 - fast * .15), p.z - fw.z * back);
     const gy = path.at(S.s - back, S.d).y + path.ground(S.s - back, S.d) + .7; tmp.y = Math.max(tmp.y, gy);
     if (!camInit) camPos.copy(tmp); else { // follow stiffly along the street, softly across it
       const kx = 1 - Math.exp(-11 * dt); camPos.addScaledVector(vel, dt * .92); camPos.lerp(tmp, kx);
     }
-    const target = fw.set(q.x, q.y + 1.15 + (S.air ? S.y * .3 : 0), q.z); if (mode === 'crash' || mode === 'over') target.set(p.x, p.y + .5, p.z).lerp(tmp.set(q.x, q.y + 1, q.z), .35);
+    const target = fw.set(q.x, q.y + 1.15 + (S.air ? S.y * .3 : 0), q.z); if (mode === 'crash' || mode === 'over') { if (fall) target.copy(fall.centre).setY(fall.centre.y + .35); else target.set(p.x, p.y + .5, p.z).lerp(V1.set(q.x, q.y + 1, q.z), .35); }
     if (!camInit) camLook.copy(target); camLook.addScaledVector(vel, dt * .92).lerp(target, 1 - Math.exp(-9 * dt));
   }
   camInit = true; rider.head.visible = rider.torso.visible = rider.scarf.visible = !(view === 1 && mode === 'run');
@@ -257,10 +281,11 @@ function moveCamera(dt) {
 /* ---------- frame ---------- */
 const seen = {}; const put = (id, v) => { if (seen[id] !== v) { seen[id] = v; $(id).textContent = v; } };
 function simulate(dt) {
+  if (mode === 'crash' && rider.fall && !calm) dt *= lerp(.4, 1, smooth(.08, .4, S.over)); // a beat of slow motion on impact
   time += dt; uTime.value = time;
   for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 90); step(h); left -= h; }
   place(); const p = rider.root.position; if (dt) vel.copy(p).sub(prevPos).divideScalar(dt); if (vel.lengthSq() > 4000) vel.set(0, 0, 0); prevPos.copy(p);
-  if (mode === 'crash') { S.over += dt; if (S.over > 1.7) { if (kind === 'stroll') { S.s += 6; S.d = world.safeAt(S.s); S.v = 4; S.dir = S.head = 0; S.y = null; S.gPrev = null; S.inv = 2.5; rider.reset(); mode = 'run'; } else finish(S.why); } }
+  if (mode === 'crash') { S.over += dt; if (S.over > (rider.fall ? 2.5 : 1.7)) { if (kind === 'stroll') { S.s += 6; S.d = world.safeAt(S.s); S.v = 4; S.dir = S.head = 0; S.y = null; S.gPrev = null; S.inv = 2.5; rider.reset(); mode = 'run'; } else finish(S.why); } }
   rider.update(dt, { steer: S.steer, tuck: S.tuck, brake: S.brake, air: S.air, speed: S.v, fruit: S.fruit }, time); rider.root.updateMatrixWorld(true); rider.updateScarf(dt, vel, time);
   rider.mark(p, rider.root.rotation.y, !S.air, () => p.y);
   if (!S.air && S.v > 4) { const a = S.slip * 9 + (S.brake ? 2 : 0) + S.v * .025 + smooth(-.5, 1, Math.abs(S.d) - path.width(S.s)) * 3; let n = Math.floor(a * dt * 60); if (Math.random() < a * dt * 60 - n) n++; const side = Math.sign(S.dir - S.head) || 1, cx = Math.cos(pt.th), cz = Math.sin(pt.th); if (n) spray.emit(p.x, p.y + .03, p.z, vel.x * .45 + cx * side * S.slip * 7, .6 + S.slip * 2.6, vel.z * .45 + cz * side * S.slip * 7, 1.3, .2, Math.min(n, 6)); }
@@ -271,6 +296,7 @@ function draw() {
   sky.position.copy(c); const far = sky.userData.far, th = path.heading(S.s) * .3; far.position.set(Math.sin(th) * 620 + 60, -38, -Math.cos(th) * 620); far.rotation.y = -th;
   flakes.material.uniforms.uCam.value.copy(c).addScaledVector(camera.getWorldDirection(tmp), 12);
   moon.target.position.copy(p); moon.position.set(p.x + 22, p.y + 46, p.z + 20);
+  beamLight.intensity = 150 * (rider.fall ? Math.max(.12, 1 - S.over * 2.5) : 1);
   const a = pt.th + S.head; beamLight.position.set(p.x + Math.sin(a) * 1.1, p.y + .75, p.z - Math.cos(a) * 1.1); beamLight.target.position.set(p.x + Math.sin(a) * 14, p.y - 1.1, p.z - Math.cos(a) * 14);
   const us = innerHeight * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); halo.uniforms.uScale.value = flakes.material.uniforms.uScale.value = spray.mat.uniforms.uScale.value = sky.userData.dots.uniforms.uScale.value = us;
   const cold = kind === 'endless' && mode !== 'menu' ? smooth(38, 0, S.warmth) : 0; grade.uniforms.uCold.value = cold; grade.uniforms.uSpeed.value = clamp((S.v - 14) / 16, 0, 1);

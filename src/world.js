@@ -14,7 +14,8 @@ const COATS = [0x2a3448, 0x4a2a26, 0x2b2b30, 0x56503c, 0x3a4a42, 0x6a2430];
 const COLS = [-150, -115, -85, -62, -46, -36, -29, -23, -18.5, -15, -12.5, -11, -10, -9.2, -8.4, -7.6, -6.8, -6, -5.2, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.2, 6, 6.8, 7.6, 8.4, 9.2, 10, 11, 12.5, 15, 18.5, 23, 30, 42, 60, 85];
 
 export class World {
-  constructor(scene, path) {
+  constructor(scene, path, pickups = true) {
+    this.pickups = pickups; // the ride behind the menu has none
     this.tea = Mo.teaModel(); this.snowmen = Mo.snowmanModels(); this.carSnow = Mo.carSnowModels(); this.muralN = Math.random() * MURALS | 0;
     this.scene = scene; this.path = path; this.chunks = new Map(); this.movers = [];
     this.safe = [{ s: -200, d: 0 }, { s: 0, d: 0 }]; this.lane = 0; this.nextRow = 70; this.nextTea = 240; this.trafficT = 2; this.tramT = 1;
@@ -300,6 +301,7 @@ export class World {
     B.c.ramps.push({ s, d });
   }
   item(B, kind, s, d, h) {
+    if (!this.pickups) return;
     const p = this.path.at(s, d), o = this.origin, mesh = kind === 'tea' ? this.tea.clone() : new THREE.Mesh(this.geo[kind], Mo.shiny);
     const it = { kind, s, d, h, y: p.y - o.y + this.path.ground(s, d) + h, mesh, taken: false };
     mesh.userData.shared = true; mesh.position.set(p.x - o.x, it.y, p.z - o.z); if (kind === 'tea') mesh.scale.setScalar(1.55);
