@@ -15,8 +15,8 @@ const COLS = [-150, -115, -85, -62, -46, -36, -29, -23, -18.5, -15, -12.5, -11, 
 
 export class World {
   /** `pickups`: mandarins and tea. `obstacles`: everything you can hit, traffic included. */
-  constructor(scene, path, { pickups = true, obstacles = true } = {}) {
-    this.pickups = pickups; this.obstacles = obstacles;
+  constructor(scene, path, { pickups = true, obstacles = true, ramps = true } = {}) {
+    this.pickups = pickups; this.obstacles = obstacles; this.ramps = ramps;
     this.tea = Mo.teaModel(); this.snowmen = Mo.snowmanModels(); this.carSnow = Mo.carSnowModels(); this.muralN = Math.random() * MURALS | 0;
     this.scene = scene; this.path = path; this.chunks = new Map(); this.movers = [];
     this.safe = [{ s: -200, d: 0 }, { s: 0, d: 0 }]; this.lane = 0; this.nextRow = 70; this.nextTea = 240; this.trafficT = 2; this.tramT = 1;
@@ -299,6 +299,7 @@ export class World {
     B.c.hazards.push(h);
   }
   addRamp(B, s, d) {
+    if (!this.ramps) return;
     const m = this.frame(s, d, 0, null, 1, true), hill = new THREE.Mesh(Mo.rampGeometry(Math.round(s)), M.snow); hill.applyMatrix4(m); hill.receiveShadow = hill.castShadow = true; B.c.group.add(hill);
     B.c.ramps.push({ s, d });
   }

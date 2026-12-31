@@ -59,7 +59,7 @@ let camInit = false, shake = 0;
 
 function newRun(k, playing) {
   kind = k; if (world) world.dispose();
-  path = new Path((Math.random() * 0xffffffff) >>> 0); world = new World(scene, path, { pickups: playing && k === 'endless', obstacles: !playing || k === 'endless' }); // Just ride is an empty road; the menu keeps its parked cars, without pickups
+  path = new Path((Math.random() * 0xffffffff) >>> 0); world = new World(scene, path, { pickups: playing && k === 'endless', obstacles: !playing || k === 'endless', ramps: playing }); // Just ride is an empty road; the menu keeps its parked cars, without pickups or ramps
  
   Object.assign(S, { s: playing ? 0 : 20, d: 0, y: null, vy: 0, v: playing ? 4 : 9, head: 0, dir: 0, steer: 0, slip: 0, air: false, airT: 0, warmth: 100, fruit: 0, near: 0, streak: 0, streakT: 0, inv: 0, zone: -1, over: 0, coldSaid: false, gPrev: null });
   world.update(S.s, 0, 0, playing); rider.reset(); rider.clearTrack(); camInit = false; place(); prevPos.copy(rider.root.position);
@@ -161,12 +161,13 @@ const surface = (s, d) => path.ground(s, d) + world.rampHeight(s, d);
 function step(dt) {
   const auto = mode === 'menu', dead = mode !== 'run' && !auto;
   let steer = 0, tuck = 0, brake = 0;
-  if (auto) { steer = clamp((world.safeAt(S.s + 12) - S.d) * .22 - S.head * 1.6, -1, 1); brake = S.v > 10.5 ? 1 : 0; }
+  if (auto) { steer = clamp((world.safeAt(S.s + 12) - S.d) * .22 - S.head * 1.6, -1, 1); }
   else if (!dead) { steer = clamp(input.r - input.l + input.touch, -1, 1); tuck = input.u; brake = input.d; }
   S.steer += (steer - S.steer) * (1 - Math.exp(-(steer ? 8 : 11) * dt)); S.tuck = tuck; S.brake = brake;
 
   const w = path.width(S.s), k = path.curvature(S.s), deep = smooth(-.3, 1.4, Math.abs(S.d) - w);
   if (dead) S.v *= Math.exp(-2.6 * dt);
+  else if (auto) S.v += (10 - S.v) * (1 - Math.exp(-1.5 * dt)); // an even glide behind the menu
   else {
     // The hill gets quicker the further you go; snowbanks and brakes eat speed.
     const top = (kind === 'stroll' ? 15 : lerp(16.5, 28, 1 - Math.exp(-S.s / 2400))) * (tuck ? 1.2 : 1), g = 9.8 * path.slope(S.s) * (tuck ? 8 : 6.4);
@@ -251,10 +252,12 @@ function progress(dt) {
   const zi = path.zoneIndex(S.s); if (zi !== S.zone) { S.zone = zi; announce(t('zones')[path.zone(zi)]); }
 }
 const pt = {}, look = {};
-function place() {
+const lie = { rise: 0, roll: 0 }; // how the sled sits on the snow; eased, so a ramp's lip doesn't snap it
+function place(dt = 0) {
   path.at(S.s, S.d, pt); const y = S.y ?? surface(S.s, S.d);
   rider.root.position.set(pt.x, pt.y + y, pt.z); const sl = path.slope(S.s), rise = S.air ? clamp(S.vy * .05, -.25, .3) : clamp((surface(S.s + .5, S.d) - surface(S.s - .5, S.d)), -.35, .4), roll = S.air ? 0 : clamp(surface(S.s, S.d + .35) - surface(S.s, S.d - .35), -.5, .5) / .7;
-  rider.root.rotation.set(-Math.atan(sl) + rise, -(pt.th + S.head), roll * .8, 'YXZ');
+  const e = dt ? 1 - Math.exp(-16 * dt) : 1; lie.rise += (rise - lie.rise) * e; lie.roll += (roll - lie.roll) * e;
+  rider.root.rotation.set(-Math.atan(sl) + lie.rise, -(pt.th + S.head), lie.roll * .8, 'YXZ');
 }
 
 /* ---------- camera ---------- */
@@ -263,8 +266,8 @@ function moveCamera(dt) {
   let p = rider.root.position; const menu = mode === 'menu', yaw = pt.th + S.dir * .55; fw.set(Math.sin(yaw), 0, -Math.cos(yaw));
   const portrait = camera.aspect < .8, fast = clamp(S.v / 30, 0, 1);
   if (menu) { // slow orbit, always with the street ahead in frame
-    const a = pt.th + .55 + Math.sin(time * .07) * .28, sh = portrait ? 0 : -1.5; tmp.set(p.x - Math.sin(a) * 5.2, p.y + 1.55, p.z + Math.cos(a) * 5.2);
-    if (!camInit) camPos.copy(tmp); camPos.lerp(tmp, 1 - Math.exp(-6 * dt)); camLook.set(p.x + fw.x * 4 + Math.cos(pt.th) * sh, p.y + (portrait ? .1 : 1.5), p.z + fw.z * 4 + Math.sin(pt.th) * sh);
+    const a = pt.th + .55 + Math.sin(time * .07) * .28, sh = portrait ? 0 : -1.5; const ahead = portrait ? .9 : 3.2, far = portrait ? 5.6 : 5.4, bx = Math.sin(pt.th) * 1.7, bz = -Math.cos(pt.th) * 1.7; tmp.set(p.x - Math.sin(a) * far - bx, p.y + 1.75, p.z + Math.cos(a) * far - bz);
+    if (!camInit) camPos.copy(tmp); camPos.addScaledVector(vel, dt).lerp(tmp, 1 - Math.exp(-6 * dt)); camLook.set(p.x + Math.sin(pt.th) * ahead + Math.cos(pt.th) * sh, p.y + (portrait ? .1 : 1.4), p.z - Math.cos(pt.th) * ahead + Math.sin(pt.th) * sh);
   } else if (view === 1 && mode === 'run') {
     camPos.set(p.x - fw.x * .5, p.y + 1.3, p.z - fw.z * .5); tmp.set(p.x + fw.x * 12, p.y - .95, p.z + fw.z * 12); camLook.copy(tmp);
   } else {
@@ -290,7 +293,7 @@ function simulate(dt) {
   if (mode === 'crash' && rider.fall && !calm) dt *= lerp(.4, 1, smooth(.08, .4, S.over)); // a beat of slow motion on impact
   time += dt; uTime.value = time;
   for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 90); step(h); left -= h; }
-  place(); const p = rider.root.position; if (dt) vel.copy(p).sub(prevPos).divideScalar(dt); if (vel.lengthSq() > 4000) vel.set(0, 0, 0); prevPos.copy(p);
+  place(dt); const p = rider.root.position; if (dt) vel.copy(p).sub(prevPos).divideScalar(dt); if (vel.lengthSq() > 4000) vel.set(0, 0, 0); prevPos.copy(p);
   if (mode === 'crash') { S.over += dt; if (S.over > (rider.fall ? 2.5 : 1.7)) { if (kind === 'stroll') { S.s += 6; S.d = world.safeAt(S.s); S.v = 4; S.dir = S.head = 0; S.y = null; S.gPrev = null; S.inv = 2.5; rider.reset(); mode = 'run'; } else finish(S.why); } }
   rider.update(dt, { steer: S.steer, tuck: S.tuck, brake: S.brake, air: S.air, speed: S.v, fruit: S.fruit }, time); rider.root.updateMatrixWorld(true); rider.updateScarf(dt, vel, time);
   rider.mark(p, rider.root.rotation.y, !S.air, () => p.y);

@@ -67,7 +67,7 @@ export class Rider {
     this.root.scale.setScalar(1.22); this.doll = new THREE.Group(); scene.add(this.doll); this.fall = null; // body parts move in here during a fall
 
     // Scarf: a verlet chain, skinned as a smooth knitted band with a little body to it
-    this.N = 13; this.sp = Array.from({ length: this.N }, () => new THREE.Vector3()); this.sq = this.sp.map((v) => v.clone());
+    this.N = 13; this.sp = Array.from({ length: this.N }, () => new THREE.Vector3()); [this.sx, this.sq, this.sb] = [0, 1, 2].map(() => this.sp.map((v) => v.clone())); // now, one step ago, last drawn from
     this.SR = 42; this.SC = 6; const nv = (this.SR + 1) * (this.SC + 1), uv = [], idx = [], g = new THREE.BufferGeometry();
     for (let j = 0; j <= this.SR; j++) for (let i = 0; i <= this.SC; i++) { uv.push(i / this.SC, 1 - j / this.SR); if (i && j) { const a = j * (this.SC + 1) + i, b = a - this.SC - 1; idx.push(b - 1, a - 1, a, b - 1, a, b); } }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -128,24 +128,27 @@ export class Rider {
   }
   updateScarf(dt, vel, time) {
     if (this.fall) vel = this.fall.vel;
-    const a = this.head.localToWorld(new THREE.Vector3(.055, -.09, .19)), L = .1;
-    if (!this.scarfInit) { this.sp.forEach((p, i) => { p.copy(a); p.z += i * L; this.sq[i].copy(p); }); this.scarfInit = true; }
-    const h = Math.min(dt, .033);
-    this.sp[0].copy(a);
-    for (let i = 1; i < this.N; i++) {
-      const p = this.sp[i], q = this.sq[i], old = p.clone(), f = i / this.N;
-      // Integrate relative to the rider: what the scarf feels is the wind.
-      p.addScaledVector(p.clone().sub(q).sub(vel.clone().multiplyScalar(h)), .9).addScaledVector(vel, h);
-      p.addScaledVector(vel, -h * h * 5.5); p.y -= 5 * h * h; p.x += Math.sin(time * 9 + i * .9) * 26 * f * h * h; p.y += Math.sin(time * 12 + i * .7) * 22 * f * h * h;
-      q.copy(old);
+    // Simulated around the rider at a fixed 60 steps a second, then blended, so it moves the same on any screen
+    const o0 = this.fall ? this.fall.centre : this.root.position, a = this.head.localToWorld(new THREE.Vector3(.055, -.09, .19)).sub(o0), L = .1, h = 1 / 60, X = this.sx, Q = this.sq, B = this.sb;
+    if (!this.scarfInit) { X.forEach((p, i) => { p.copy(a); p.z += i * L; Q[i].copy(p); B[i].copy(p); }); this.scarfInit = true; this.scarfT = 0; }
+    this.scarfT = Math.min(this.scarfT + dt, .1);
+    const back = new THREE.Vector3(); if (!this.fall) this.body.localToWorld(back.set(0, .4, 0)).sub(o0); // the middle of his back
+    const old = new THREE.Vector3(), d = new THREE.Vector3();
+    for (; this.scarfT >= h; this.scarfT -= h) {
+      const T = time - this.scarfT; X.forEach((p, i) => B[i].copy(p)); X[0].copy(a); Q[0].copy(a);
+      for (let i = 1; i < this.N; i++) { // what it feels is the wind of the ride
+        const p = X[i], q = Q[i], f = i / this.N; old.copy(p); p.addScaledVector(d.copy(p).sub(q), .84).addScaledVector(vel, -h * h * 5.5);
+        p.y -= 5 * h * h; p.x += Math.sin(T * 5.2 - i * .55) * 13 * f * h * h; p.y += Math.sin(T * 6.7 - i * .5) * 11 * f * h * h; q.copy(old);
+      }
+      // Lies on the back instead of passing through it
+      for (let it = 0; it < 5; it++) for (let i = 1; i < this.N; i++) {
+        const p = X[i], o = X[i - 1], l = d.copy(p).sub(o).length() || 1e-4; if (l > L) p.copy(o).addScaledVector(d, L / l);
+        const dx = p.x - back.x, dz = p.z - back.z, q = Math.hypot(dx, dz) || 1e-4, R = .375; if (Math.abs(p.y - back.y) < .55 && q < R) { p.x = back.x + dx / q * R; p.z = back.z + dz / q * R; }
+        if (this.fall && it === 4) { const y = this.fall.env.floor(d.copy(p).add(o0)) + .03 - o0.y; if (p.y < y) { p.y = y; Q[i].lerp(p, .5); } }
+      }
     }
-    // Lies on the back instead of passing through it
-    const back = new THREE.Vector3(); if (this.fall) back.copy(this.fall.centre); else this.body.localToWorld(back.set(0, .4, 0));
-    for (let it = 0; it < 5; it++) for (let i = 1; i < this.N; i++) {
-      const p = this.sp[i], o = this.sp[i - 1], d = p.clone().sub(o), l = d.length() || 1e-4; if (l > L) p.copy(o).addScaledVector(d, L / l);
-      const dx = p.x - back.x, dz = p.z - back.z, q = Math.hypot(dx, dz) || 1e-4, R = .375; if (Math.abs(p.y - back.y) < .55 && q < R) { p.x = back.x + dx / q * R; p.z = back.z + dz / q * R; }
-      if (this.fall && it === 4) { const y = this.fall.env.floor(p) + .03; if (p.y < y) { p.y = y; this.sq[i].lerp(p, .5); } }
-    }
+    const u = this.scarfT / h; for (let i = 0; i < this.N; i++) this.sp[i].copy(B[i]).lerp(X[i], u).add(o0);
+    d.copy(a).add(o0).sub(this.sp[0]); for (let i = 0; i < 4; i++) this.sp[i].addScaledVector(d, 1 - i / 4); // stays tied at the neck
     const P = this.scarf.geometry.attributes.position, c = new THREE.Vector3(), t = new THREE.Vector3(), w = new THREE.Vector3(), n = new THREE.Vector3(), right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.root.quaternion);
     for (let j = 0, k = 0; j <= this.SR; j++) {
       const f = j / this.SR; this.curve.getPoint(f, c); this.curve.getTangent(f, t);
