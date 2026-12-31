@@ -6,26 +6,55 @@ import { Ragdoll } from './ragdoll.js';
 
 const mesh = (f) => { const b = new Batch(); f(b); const m = new THREE.Mesh(b.geometry(), solid); m.castShadow = true; return m; };
 
+const steel = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0xaebfd6 });
+const P3 = (x, y, z) => new THREE.Vector3(x, y, z), at0 = new THREE.Matrix4();
+/** Bent tube with rounded ends through a list of points. */
+function tube(b, pts, r, color, n = pts.length * 4) {
+  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); b.add(new THREE.TubeGeometry(c, n, r, 10), at0, color);
+  for (const e of [pts[0], pts[pts.length - 1]]) b.add(new THREE.SphereGeometry(r, 10, 8), mat(e.x, e.y, e.z), color);
+}
+/** Classic sanki: each side is one steel tube, bent from the runner round the front curl, back under the seat and up into the backrest. */
+function sledModel() {
+  const STEEL = 0xc3ccd6, WELD = 0x8b949e, WOOD = [0xc8963e, 0x2f6fb0, 0xc8963e, 0xb0302a, 0xc8963e];
+  const seat = mesh((b) => {
+    const plank = (w, h, d) => { // eased edges and round ends, lying flat
+      const q = w * .32, o = new THREE.Shape(), x = w / 2, y = d / 2; o.moveTo(-x + q, -y); o.lineTo(x - q, -y); o.quadraticCurveTo(x, -y, x, -y + q); o.lineTo(x, y - q); o.quadraticCurveTo(x, y, x - q, y); o.lineTo(-x + q, y); o.quadraticCurveTo(-x, y, -x, y - q); o.lineTo(-x, -y + q); o.quadraticCurveTo(-x, -y, -x + q, -y);
+      return new THREE.ExtrudeGeometry(o, { depth: h - .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelOffset: -.006, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -h / 2 + .006);
+    };
+    WOOD.forEach((c, i) => b.add(plank(.088, .026, 1.24 - Math.abs(i - 2) * .035), mat(-.212 + i * .106, .302, .02, -Math.PI / 2), c));
+    b.add(plank(.09, .024, .56), mat(0, .6, .7, 0, 0, Math.PI / 2), WOOD[0]); b.add(plank(.07, .022, .53), mat(0, .478, .678, 0, 0, Math.PI / 2), WOOD[3]);
+    b.box(0, .315, -.885, .12, .12, .07, 0x2a2d31); // lantern on the front bar
+  });
+  const m = new Batch();
+  for (const e of [-1, 1]) {
+    const x = e * .27, pts = [P3(x, .05, .74), P3(x, .026, .66)];
+    for (let z = .55; z > -.5; z -= .15) pts.push(P3(x, .02, z));
+    for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI; pts.push(P3(x * (1 - .06 * k / 16), .175 - .155 * Math.cos(a), -.52 - .36 * Math.sin(a) ** .92)); } // the curl
+    for (let z = -.4; z < .5; z += .1) { const f = Math.min(1, (z + .52) / .4); pts.push(P3(x * .94, .33 - .062 * f * f * (3 - 2 * f), z)); }
+    pts.push(P3(x * .94, .27, .57), P3(x * .94, .29, .625), P3(x * .94, .34, .652), P3(x * .94, .47, .677), P3(x * .94, .645, .7));
+    tube(m, pts, .0165, STEEL, 150);
+    for (const y of [.478, .6]) m.add(new THREE.SphereGeometry(.011, 8, 6), mat(x * .9, y, .715 - (.6 - y) * .18), 0xe8eef4);
+  }
+  for (const z of [-.3, .42]) { // hoops from runner to runner carry the seat
+    const y = z < 0 ? .272 : .266, h = [[-.27, .02], [-.262, .12], [-.25, y - .05], [-.21, y], [-.1, y + .004], [.1, y + .004], [.21, y], [.25, y - .05], [.262, .12], [.27, .02]]; tube(m, h.map(([a, c]) => P3(a, c, z)), .0135, STEEL, 60);
+    for (const e of [-1, 1]) m.add(new THREE.CylinderGeometry(.021, .026, .03, 10), mat(e * .27, .034, z), WELD);
+    for (let i = 0; i < 5; i++) m.add(new THREE.SphereGeometry(.0105, 8, 6), mat(-.212 + i * .106, .3155, z, 0, 0, 0, 1, .5, 1), 0xe8eef4); // bolts
+  }
+  tube(m, [P3(-.257, .24, -.853), P3(-.12, .245, -.862), P3(.12, .245, -.862), P3(.257, .24, -.853)], .0145, STEEL, 20);
+  for (const e of [-1, 1]) m.add(new THREE.TorusGeometry(.02, .005, 6, 14), mat(e * .2, .243, -.862, 0, Math.PI / 2, 0), WELD);
+  const frame = new THREE.Mesh(m.geometry(), steel); frame.castShadow = true; seat.add(frame);
+  const cord = (list) => mesh((b) => { for (const l of list) tube(b, l.map((p) => P3(...p)), .0085, 0xd8cdb0, 28); });
+  const rope = cord([-1, 1].map((e) => [[e * .2, .25, -.88], [e * .215, .36, -.8], [e * .215, .53, -.56], [e * .2, .72, -.3]])), slack = cord([[[-.2, .25, -.88], [-.24, .1, -.98], [-.16, .03, -1.12], [.02, .02, -1.2], [.17, .03, -1.08], [.23, .1, -.96], [.2, .25, -.88]]]);
+  slack.visible = false; seat.add(rope, slack); seat.userData = { rope, slack }; return seat;
+}
+
 /** A person on classic wooden sanki. Faces -z. */
 export class Rider {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);
     this.tilt = new THREE.Group(); this.root.add(this.tilt);
-    this.sled = mesh((b) => {
-      const steel = 0xb4bcc6;
-      for (const x of [-.27, .27]) {
-        let p = [x, .02, .62]; for (const q of [[x, .02, -.5], [x, .07, -.68], [x, .18, -.8], [x, .31, -.82]]) { b.rod(p, q, .02, steel); p = q; }
-        for (const z of [-.45, .05, .5]) b.rod([x, .02, z], [x * .92, .27, z], .017, steel);
-        b.rod([x * .92, .27, -.6], [x * .92, .27, .62], .017, steel); b.rod([x * .92, .27, -.6], [x, .31, -.82], .017, steel);
-      }
-      b.rod([-.27, .31, -.82], [.27, .31, -.82], .02, steel);
-      [0xc8963e, 0x2f6fb0, 0xc8963e, 0xb0302a, 0xc8963e].forEach((c, i) => b.box(-.22 + i * .11, .3, .02, .085, .03, 1.2, c));
-      b.rod([-.25, .31, .6], [-.25, .62, .7], .016, steel); b.rod([.25, .31, .6], [.25, .62, .7], .016, steel); b.box(0, .6, .7, .52, .08, .03, 0xc8963e);
-      b.rod([-.24, .3, -.81], [-.2, .72, -.3], .009, 0xd8cdb0); b.rod([.24, .3, -.81], [.2, .72, -.3], .009, 0xd8cdb0);
-      // Lantern lashed to the front
-      b.box(0, .38, -.86, .13, .15, .1, 0x2a2d31);
-    });
-    this.lantern = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 5.6, 3) })); this.lantern.position.set(0, .38, -.92);
+    this.sled = sledModel(); this.rope = this.sled.userData.rope; this.slack = this.sled.userData.slack;
+    this.lantern = new THREE.Mesh(new THREE.SphereGeometry(.042, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 5.6, 3) })); this.lantern.position.set(0, .315, -.925); this.lantern.scale.z = .5;
     this.sled.add(this.lantern);
     this.body = new THREE.Group(); this.body.position.set(0, .34, .16);
     const parts = riderParts(), part = (b) => { const m = new THREE.Mesh(b.geometry(), cloth); m.castShadow = true; return m; };
@@ -53,6 +82,7 @@ export class Rider {
     this.prevL = null; this.reset();
   }
   reset() {
+    this.rope.visible = true; this.slack.visible = false;
     if (this.fall) {
       for (const [k, m] of this.pieces()) { m.matrixAutoUpdate = true; (k === 'torso' || k === 'head' ? this.body : /arm|fore/.test(k) ? this.torso : this.legs).add(m); }
       this.fall = null;
@@ -72,6 +102,7 @@ export class Rider {
   }
 /** Thrown off the sled. `env` is what he can land on. */
   crash(env, hit) {
+    this.rope.visible = false; this.slack.visible = true; // he let go
     this.root.updateMatrixWorld(true); this.fall = new Ragdoll({ torso: this.torso, head: this.head, legs: this.legs }, env, hit); this.fall.speed = hit.speed;
     for (const [, m] of this.pieces()) { this.doll.add(m); m.matrixAutoUpdate = false; } this.pose();
   }

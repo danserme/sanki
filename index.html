@@ -18,6 +18,7 @@
     <div class="bl"><b id="kmh">0</b><span class="unit" data-t="kmh"></span></div>
     <div class="br"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5" fill="#ff8a1e"/><path d="M12 5c1-3 4-3.500 6-2.500C17 5 14.500 6 12 5z" fill="#58a34a"/></svg><b id="fruit">0</b></div>
     <div id="toast"></div>
+    <p id="keys"></p>
     <div id="place"></div>
   </div>
 
@@ -32,10 +33,9 @@
     <p class="lead" data-t="lead"></p>
     <p class="credit"><span data-t="credit1"></span><a href="https://imperatoranton.github.io/severny-les/minus-34.html" target="_blank" rel="noopener">−34°</a><span data-t="credit2"></span></p>
     <div class="go">
-      <div><button class="main" id="bRun" data-t="run" aria-describedby="s1"></button><small id="s1" data-t="runSub"></small></div>
-      <div><button class="main alt" id="bStroll" data-t="stroll" aria-describedby="s2"></button><small id="s2" data-t="strollSub"></small></div>
+      <button class="main" id="bRun" data-t="run"></button>
+      <button class="main plain" id="bStroll" data-t="stroll"></button>
     </div>
-    <p class="keys" id="keys"></p>
     <nav id="links"><button id="bBoard" data-t="board"></button><a href="/privacy/" data-t="privacy"></a><button id="bLang"></button></nav>
   </main>
 
@@ -48,7 +48,7 @@
       <button type="submit" id="bSave" data-t="save"></button>
     </form>
     <p id="saveMsg" role="status"></p>
-    <div class="go"><button class="main" id="pGo"><b></b></button><button class="main alt" id="pMenu"><b data-t="toMenu"></b></button></div>
+    <div class="go"><button class="main" id="pGo"><b></b></button><button class="main alt" id="pEnd" data-t="finish" hidden></button><button class="main alt" id="pMenu"><b data-t="toMenu"></b></button></div>
   </section>
   <section id="board" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden>
     <div class="sheet"><h2 id="bTitle" data-t="board"></h2><p id="bMsg"></p><ol id="bList"></ol><button class="main alt" id="bBack" data-t="back"></button></div>

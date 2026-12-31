@@ -115,7 +115,7 @@ const formatTime = (ms) => {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-const ENDS = { car: 'hit a Zhiguli', plow: 'hit a snowplough', block: 'hit a concrete block', barrier: 'hit roadworks', dumpster: 'hit a bin', cold: 'froze', quit: 'quit' };
+const ENDS = { car: 'hit a Zhiguli', plow: 'hit a snowplough', block: 'hit a concrete block', barrier: 'hit roadworks', dumpster: 'hit a bin', cold: 'froze', quit: 'stopped' };
 const MAX_M = 10000000;
 
 // one page view from the page, cleaned up; null if it's unusable

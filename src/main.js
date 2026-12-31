@@ -59,12 +59,15 @@ let camInit = false, shake = 0;
 
 function newRun(k, playing) {
   kind = k; if (world) world.dispose();
-  path = new Path((Math.random() * 0xffffffff) >>> 0); world = new World(scene, path, playing);
+  path = new Path((Math.random() * 0xffffffff) >>> 0); world = new World(scene, path, { pickups: playing && k === 'endless', obstacles: !playing || k === 'endless' }); // Just ride is an empty road; the menu keeps its parked cars, without pickups
+ 
   Object.assign(S, { s: playing ? 0 : 20, d: 0, y: null, vy: 0, v: playing ? 4 : 9, head: 0, dir: 0, steer: 0, slip: 0, air: false, airT: 0, warmth: 100, fruit: 0, near: 0, streak: 0, streakT: 0, inv: 0, zone: -1, over: 0, coldSaid: false, gPrev: null });
   world.update(S.s, 0, 0, playing); rider.reset(); rider.clearTrack(); camInit = false; place(); prevPos.copy(rider.root.position);
 }
+/** The controls, for the first seconds of a ride. */
+let keysT; function showKeys() { const e = $('keys'); e.classList.add('show'); clearTimeout(keysT); keysT = setTimeout(() => e.classList.remove('show'), 7000); }
 function start(k) {
-  sound.start(); newRun(k, true); mode = 'run'; if (k === 'endless') beginRun();
+  sound.start(); newRun(k, true); mode = 'run'; showKeys(); if (k === 'endless') beginRun();
   { const run = S.run = { t: performance.now() }; runStart(k, () => ({ m: Math.floor(S.s), f: S.fruit, ms: performance.now() - run.t })); } body.className = (k === 'stroll' ? 'stroll' : '') + (sound.muted ? ' muted' : ''); $('panel').hidden = true;
   $('best').textContent = store.best ? `${t('best')} ${store.best} ${t('m')}` : ''; document.activeElement?.blur();
 }
@@ -72,16 +75,19 @@ function toMenu() { runEnd('quit'); sound.suspend(false); newRun('stroll', false
 function panel(title, text, stats, go) {
   $('pTitle').textContent = title; $('pText').textContent = text; $('pGo').firstElementChild.textContent = go;
   $('pStats').replaceChildren(...stats.map(([v, l]) => { const e = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = l; b.textContent = v; e.append(a, b); return e; }));
-  $('save').hidden = true; $('saveMsg').textContent = '';
+  $('save').hidden = $('pEnd').hidden = true; $('saveMsg').textContent = '';
   $('panel').hidden = false; $('pGo').focus({ preventScroll: true });
 }
 function pause(on = mode === 'run') {
-  if (on && mode === 'run') { mode = 'paused'; sound.suspend(true); panel(t('paused'), '', [], t('resume')); }
+  if (on && mode === 'run') { mode = 'paused'; sound.suspend(true); panel(t('paused'), $('keys').textContent, score(Math.floor(S.s)), t('resume')); $('pEnd').hidden = kind !== 'endless' || S.s < 1; }
   else if (!on && mode === 'paused') { mode = 'run'; sound.suspend(false); $('panel').hidden = true; document.activeElement?.blur(); last = performance.now(); }
 }
+const score = (m) => kind === 'stroll' ? [[m, t('distance')]] : [[m, t('distance')], [S.fruit, t('fruit')], [S.near, t('close')]];
+/** Stop by choice, from the pause screen: the score counts like any other. */
+function endRide() { if (mode !== 'paused') return; sound.suspend(false); last = performance.now(); finish('quit'); }
 function finish(why) {
   const m = Math.floor(S.s), rec = m > store.best; if (rec) store.best = m; mode = 'over'; body.classList.add('over');
-  panel(t(why === 'cold' ? 'frozen' : 'crash'), rec ? t('newBest') : t('why')[why] ?? '', [[m, t('distance')], [S.fruit, t('fruit')], [S.near, t('close')]], t('again'));
+  panel(t({ cold: 'frozen', quit: 'done' }[why] ?? 'crash'), rec ? t('newBest') : t('why')[why] ?? '', score(m), t('again'));
   if (m > 0) offerSave(m, S.fruit); runEnd(why);
 }
 /* ---------- name, score, leaderboard ---------- */
@@ -145,7 +151,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 function mute() { body.classList.toggle('muted', sound.toggle()); }
 $('bMute').onclick = (e) => { mute(); e.currentTarget.blur(); }; $('bCam').onclick = (e) => { view ^= 1; e.currentTarget.blur(); }; $('bPause').onclick = () => pause();
 $('bRun').onclick = () => start('endless'); $('bStroll').onclick = () => start('stroll');
-$('pGo').onclick = () => (mode === 'paused' ? pause(false) : start(kind)); $('pMenu').onclick = toMenu;
+$('pGo').onclick = () => (mode === 'paused' ? pause(false) : start(kind)); $('pMenu').onclick = toMenu; $('pEnd').onclick = endRide;
 $('bBoard').onclick = () => openBoard(); $('bBack').onclick = closeBoard; $('bDice').onclick = roll; $('save').onsubmit = (e) => { e.preventDefault(); saveScore(); };
 function applyLang(l) { setLang(l); $('keys').textContent = t(coarse ? 'touch' : 'keys'); $('bLang').textContent = t('other'); }
 $('bLang').onclick = () => applyLang(lang === 'ru' ? 'en' : 'ru');

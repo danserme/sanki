@@ -14,8 +14,9 @@ const COATS = [0x2a3448, 0x4a2a26, 0x2b2b30, 0x56503c, 0x3a4a42, 0x6a2430];
 const COLS = [-150, -115, -85, -62, -46, -36, -29, -23, -18.5, -15, -12.5, -11, -10, -9.2, -8.4, -7.6, -6.8, -6, -5.2, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.2, 6, 6.8, 7.6, 8.4, 9.2, 10, 11, 12.5, 15, 18.5, 23, 30, 42, 60, 85];
 
 export class World {
-  constructor(scene, path, pickups = true) {
-    this.pickups = pickups; // the ride behind the menu has none
+  /** `pickups`: mandarins and tea. `obstacles`: everything you can hit, traffic included. */
+  constructor(scene, path, { pickups = true, obstacles = true } = {}) {
+    this.pickups = pickups; this.obstacles = obstacles;
     this.tea = Mo.teaModel(); this.snowmen = Mo.snowmanModels(); this.carSnow = Mo.carSnowModels(); this.muralN = Math.random() * MURALS | 0;
     this.scene = scene; this.path = path; this.chunks = new Map(); this.movers = [];
     this.safe = [{ s: -200, d: 0 }, { s: 0, d: 0 }]; this.lane = 0; this.nextRow = 70; this.nextTea = 240; this.trafficT = 2; this.tramT = 1;
@@ -288,6 +289,7 @@ export class World {
     return t[r() * t.length | 0];
   }
   hazard(B, type, s, d) {
+    if (!this.obstacles) return;
     const h = { ...HAZ[type], type, s, d }, r = B.r, yaw = type === 'car' ? (r() < .5 ? 0 : Math.PI) + (r() - .5) * .12 : type === 'snowman' ? (r() - .5) * .9 : (r() - .5) * .25;
     const m = this.frame(s, d, yaw, null, 1, true);
     if (type === 'car') { B.solid.stamp(P.lada, m, CAR_COLORS[r() * 7 | 0]); for (const g of this.carSnow[r() * 3 | 0]) { const q = new THREE.Mesh(g, M.snow); q.userData.shared = true; q.applyMatrix4(m); q.receiveShadow = true; B.c.group.add(q); } for (const x of [-.56, .56]) B.glow.box(x, .74, 2.1, .2, .1, .03, 0xa01008, 0, m, .5); }
@@ -338,7 +340,7 @@ export class World {
   updateMovers(s, dt, playing) {
     const path = this.path, ahead = s + 330, zi = path.zoneIndex(ahead), start = zi * ZONE_LEN + 34, inAvenue = path.zone(zi) === 'avenue' && ahead > start + 20 && ahead < (zi + 1) * ZONE_LEN - 30;
     this.trafficT -= dt; this.tramT -= dt;
-    if (inAvenue && this.trafficT < 0 && playing) { this.trafficT = 2.2 + Math.random() * 2.6; this.addMover(Math.random() < .18 ? 'plow' : 'car', ahead, -4.1, -8.5); }
+    if (inAvenue && this.trafficT < 0 && playing && this.obstacles) { this.trafficT = 2.2 + Math.random() * 2.6; this.addMover(Math.random() < .18 ? 'plow' : 'car', ahead, -4.1, -8.5); }
     if (inAvenue && this.tramT < 0) { this.tramT = 16; this.addMover('tram', ahead, -13.5, -7); }
     for (const m of this.movers) {
       const limit = (Math.floor(m.s / ZONE_LEN)) * ZONE_LEN + 34; // stop line: traffic never leaves the avenue
