@@ -53,7 +53,7 @@ addEventListener('resize', resize);
 /* ---------- state ---------- */
 let path, world, mode = 'menu', kind = 'endless', view = 0, time = 0;
 const S = {}; // the sled
-const input = { l: 0, r: 0, u: 0, d: 0, touch: 0, jump: 0 };
+const input = { l: 0, r: 0, u: 0, d: 0, touch: 0, lift: 0, jump: 0 };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), vel = new THREE.Vector3(), prevPos = new THREE.Vector3();
 let camInit = false, shake = 0;
 
@@ -144,9 +144,14 @@ addEventListener('keyup', (e) => { if (KEY[e.code]) input[KEY[e.code]] = 0; });
 addEventListener('blur', () => { input.l = input.r = input.u = input.d = 0; pause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 const cv = $('view'); let tp = null;
-cv.addEventListener('pointerdown', (e) => { if (mode !== 'run') return; if (tp) { input.jump = .14; return; } tp = { id: e.pointerId, x: e.clientX, t: performance.now(), far: 0 }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', (e) => { if (!tp || e.pointerId !== tp.id) return; const dx = e.clientX - tp.x; tp.far = Math.max(tp.far, Math.abs(dx)); input.touch = clamp(dx / Math.min(90, innerWidth * .16), -1, 1); });
-const up = (e) => { if (!tp || e.pointerId !== tp.id) return; if (tp.far < 12 && performance.now() - tp.t < 260) input.jump = .14; tp = null; input.touch = 0; };
+cv.addEventListener('pointerdown', (e) => { if (mode !== 'run') return; if (tp) { input.jump = .14; return; } tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (!tp || e.pointerId !== tp.id) return; const dx = e.clientX - tp.x; tp.far = Math.max(tp.far, Math.hypot(dx, e.clientY - tp.y));
+  // gentle near the middle, full lock at about a quarter of a phone's width
+  const x = clamp(dx / Math.min(120, innerWidth * .25), -1, 1); input.touch = Math.sign(x) * Math.abs(x) ** 1.35;
+  // up tucks, down brakes. It takes a clear move to start, less to hold; the origin trails a long drag so easing back lets go at once
+  tp.y = clamp(tp.y, e.clientY - 64, e.clientY + 64); const dy = tp.y - e.clientY, hold = input.lift * dy > 0;
+  input.lift = Math.abs(dy) > (hold ? 22 : 38) ? Math.sign(dy) : 0; });
+const up = (e) => { if (!tp || e.pointerId !== tp.id) return; if (tp.far < 12 && performance.now() - tp.t < 260) input.jump = .14; tp = null; input.touch = input.lift = 0; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 function mute() { body.classList.toggle('muted', sound.toggle()); }
 $('bMute').onclick = (e) => { mute(); e.currentTarget.blur(); }; $('bCam').onclick = (e) => { view ^= 1; e.currentTarget.blur(); }; $('bPause').onclick = () => pause();
@@ -162,7 +167,7 @@ function step(dt) {
   const auto = mode === 'menu', dead = mode !== 'run' && !auto;
   let steer = 0, tuck = 0, brake = 0;
   if (auto) { steer = clamp((world.safeAt(S.s + 12) - S.d) * .22 - S.head * 1.6, -1, 1); }
-  else if (!dead) { steer = clamp(input.r - input.l + input.touch, -1, 1); tuck = input.u; brake = input.d; }
+  else if (!dead) { steer = clamp(input.r - input.l + input.touch, -1, 1); tuck = input.u || +(input.lift > 0); brake = input.d || +(input.lift < 0); }
   S.steer += (steer - S.steer) * (1 - Math.exp(-(steer ? 8 : 11) * dt)); S.tuck = tuck; S.brake = brake;
 
   const w = path.width(S.s), k = path.curvature(S.s), deep = smooth(-.3, 1.4, Math.abs(S.d) - w);

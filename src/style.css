@@ -82,7 +82,7 @@ h2 { margin: 0; word-spacing: -.18em; font: 400 clamp(52px, 7vw, 92px)/1.05 "Mar
 @media (max-height: 460px) { .asking .credit { display: none; } h1 { font-size: 88px; } .lead { margin-bottom: 6px; } .credit { margin-bottom: 12px; font-size: 13px; } h2 { font-size: 46px; } #pStats { margin: 10px 0 14px; } }
 @media (prefers-reduced-motion: reduce) { h1, #bDice.roll svg { animation: none; } }
 body:has(#panel:not([hidden])) #hud { opacity: 0; } /* the panel shows the same numbers */
-/* Leaving is a quieter choice than riding on, so it sits below */
-#pMenu { display: flex; align-items: center; gap: 8px; margin: 12px 0 -10px -2px; padding: 10px 2px; font-size: 15px; color: #c6d0e2; text-shadow: var(--sh); transition: color .2s; } #pMenu:hover { color: var(--sodium); }
+/* The way back to the menu, above the title */
+#pMenu { display: flex; align-items: center; gap: 8px; margin: 0 0 6px -2px; padding: 10px 2px; font-size: 15px; color: #c6d0e2; text-shadow: var(--sh); transition: color .2s; } #pMenu:hover { color: var(--sodium); }
 #pMenu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; } #pMenu:hover svg { transform: translateX(-3px); }
 #pMenu:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; border-radius: 6px; } #panel:focus { outline: none; }
